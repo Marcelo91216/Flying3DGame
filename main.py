@@ -98,6 +98,9 @@ def show_direction(entity_rot):
         return "S"
     else:
         return "E"
+    
+def modify_player_hp(hp, diff):
+    return hp - diff if hp - diff > 0 else 0
 
 def main():
     '''Main function that will start to run the game'''
@@ -114,6 +117,10 @@ def main():
     
     # Pre-Setting 
     player_posx, player_posy, player_rot = 0, 0, 0
+    player_hp_total_value = 100
+    player_hp_actual_value = player_hp_total_value
+    
+    player_hp_gui_bar_width = 40
     
     frame = numpy.random.uniform(0, 1, (HRES, HALF_VRES*2, 3))
     sky = pygame.image.load(f"{PATH_IMAGES}skybox.jpg")
@@ -136,6 +143,8 @@ def main():
                 running = False
             elif event.type == pygame.KEYDOWN and event.key == pygame.K_m:
                 debug_mode_active = not debug_mode_active
+            elif event.type == pygame.KEYDOWN and event.key == pygame.K_k:  # Temporal function
+                player_hp_actual_value = modify_player_hp(player_hp_actual_value, 10)
                 
         # Logic of the game
         now = pygame.time.get_ticks()
@@ -145,8 +154,7 @@ def main():
         pygame.display.set_caption(f"SkyFlying Game - FPS: {int(clock.get_fps())}")
         
         if now - bird_prior > bird_cooldown:
-            bird_x += random.randint(-5, 5)*clock.tick()
-            bird_y += random.randint(-5, 5)*clock.tick()
+            bird_x, bird_y = entity_movement(bird_x, bird_y, bird_rot, clock.tick(), random.uniform(-0.5, 0.5))
             bird_rot += random.uniform(-.1, .1)
             bird_prior = now
             
@@ -167,12 +175,17 @@ def main():
         # Rendering the images
         screen.blit(surf, (0, 0))
         
+        # GUI
+        pygame.draw.line(screen, COLOR_BLACK, (WINDOW_WIDTH*1//5, WINDOW_HEIGHT-player_hp_gui_bar_width//2), (WINDOW_WIDTH*4//5, WINDOW_HEIGHT-player_hp_gui_bar_width//2), player_hp_gui_bar_width)
+        if player_hp_actual_value > 0:
+            pygame.draw.line(screen, COLOR_CRIMSON, (WINDOW_WIDTH*1//5, WINDOW_HEIGHT-player_hp_gui_bar_width//2), (WINDOW_WIDTH*1//5+(player_hp_actual_value/player_hp_total_value)*WINDOW_WIDTH*3//5, WINDOW_HEIGHT-player_hp_gui_bar_width//2), player_hp_gui_bar_width)
+        
         if debug_mode_active:
             screen.blit(coordinates_text_surf, (0, 0))
             if render_bird is not None:
                 temp, temp_size = render_bird
                 _, _, temp_x, temp_y = temp.get_rect()
-                pygame.draw.line(screen, COLOR_CRIMSON, (temp_size[0]+temp_x//2, temp_size[1]+temp_y//2), (20*numpy.cos(bird_rot+numpy.pi/2)+temp_size[0]+temp_x//2, 20*numpy.sin(bird_rot+numpy.pi/2)+temp_size[1]+temp_y//2), 3)
+                pygame.draw.line(screen, COLOR_CRIMSON, (temp_size[0]+temp_x//2, temp_size[1]+temp_y//2), (20*numpy.cos(bird_rot+numpy.pi/2)+temp_size[0]+temp_x//2, 20*0.5*numpy.sin(bird_rot+numpy.pi/2)+temp_size[1]+temp_y//2), 3)
         
         # Updates of the game
         pygame.display.update()
